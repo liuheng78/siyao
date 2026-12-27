@@ -1,0 +1,30 @@
+name: Feature request
+description: New capability, backend adapter, or protocol support
+labels: enhancement
+body:
+  - type: checkboxes
+    attributes:
+      label: Scope check
+      options:
+        - label: I have read the roadmap section in README (this may already be planned)
+          required: true
+        - label: This does not require exposing plaintext secrets to the agent context (hard boundary, see docs/security-model.md)
+          required: true
+  - type: textarea
+    attributes:
+      label: Problem
+      description: What are you trying to do? Which pain does this remove?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Proposed solution
+      description: Optional — your idea of how it should work
+    validations:
+      required: false
+  - type: textarea
+    attributes:
+      label: Alternatives considered
+      description: Optional
+    validations:
+      required: false

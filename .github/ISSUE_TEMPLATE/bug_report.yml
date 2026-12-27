@@ -1,0 +1,35 @@
+name: Bug report
+description: Something does not work as documented
+labels: bug
+body:
+  - type: checkboxes
+    attributes:
+      label: Preliminary checklist
+      options:
+        - label: I have read the docs (README / docs/security-model.md) and the skill guide, and my setup matches the documented boundaries
+          required: true
+        - label: This is not a deployment-boundary question (TOTP, non-Bitwarden vaults, multi-tenant are current limitations, see README)
+          required: false
+  - type: textarea
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what actually happened
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Environment
+      description: Deployment shape (bare / docker), Python version, browser + OS for approval-page issues, agent side (skill / vproxy / custom)
+      placeholder: |
+        - deployment: docker single container + volume /data
+        - python: 3.11
+        - browser: Chrome 1xx on macOS
+        - agent side: skills/siyao-broker-access
+    validations:
+      required: false
+  - type: textarea
+    attributes:
+      label: Logs / error codes
+      description: Error code, diagnostics endpoint output (GET /api/v1/diagnostics), audit log excerpt. Please redact anything sensitive.
+    validations:
+      required: false
