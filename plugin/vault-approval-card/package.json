@@ -1,0 +1,10 @@
+{
+  "name": "opencode-vault-approval-card",
+  "version": "0.1.0",
+  "description": "Render siyao approval requests (```vault-approval fenced blocks) as interactive cards in OpenCode Desktop",
+  "type": "module",
+  "exports": {
+    "./gui-experimental": "./gui/plugin.toml"
+  },
+  "files": ["gui"]
+}

@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+# vproxy — agent 侧薄包装：mTLS 调用 broker API。密码永不经过本脚本（方案 B：注入在 broker 内完成）。
+# 用法:
+#   vproxy whoami
+#   vproxy request <target> [reason]     # 发起取密批准请求（预注册模式），输出批准 URL
+#   vproxy adhoc --item-ref R [--upstream U] [--alias A] [--auth basic|session_login] [--content-type form] [reason]
+#                                         # ad-hoc 批准请求（批准即门禁；item_ref 必填——先 vproxy search
+#                                         #   检索候选、对话中与所有者确认后再请求，2026-12-21 所有者流程修正）
+#   vproxy search <query> [limit]        # vault 模糊检索（仅元数据：名称/域名/username）
+#   vproxy status <cid>                  # 查询批准状态
+#   vproxy call <target> [METHOD] [PATH] [-- data]  # 批准后走 /proxy/<target> 注入调用
+set -euo pipefail
+
+BROKER="${BROKER_ORIGIN:-https://siyao.example.com:19443}"
+MTLS_DIR="${BROKER_MTLS_DIR:-$HOME/.agents/secrets/mtls}"
+AGENT_NAME="${BROKER_AGENT:-$(hostname -s)}"
+CERT="$MTLS_DIR/agent-${AGENT_NAME}.pem"
+KEY="$MTLS_DIR/agent-${AGENT_NAME}.key"
+CA="$MTLS_DIR/rootCA.pem"
+
+_curl() {
+  curl -sS --cacert "$CA" --cert "$CERT" --key "$KEY" "$@"
+}
+
+cmd="${1:-help}"
+case "$cmd" in
+  whoami)
+    _curl "$BROKER/api/v1/whoami"
+    echo
+    ;;
+  request)
+    target="${2:?用法: vproxy request <target> [reason]}"
+    reason="${3:-}"
+    _curl -X POST -H 'Content-Type: application/json' \
+      -d "$(printf '{"target":"%s","reason":%s}' "$target" "$(printf '%s' "$reason" | python3 -c 'import json,sys;print(json.dumps(sys.stdin.read()))')")" \
+      "$BROKER/api/v1/approval/request"
+    echo
+    ;;
+  status)
+    cid="${2:?用法: vproxy status <cid>}"
+    _curl "$BROKER/api/v1/approval/$cid"
+    echo
+    ;;
+  adhoc)
+    shift
+    ref="" ; upstream="" ; alias="" ; auth="basic" ; ct="" ; reason=""
+    while [[ $# -gt 0 ]]; do
+      case "$1" in
+        --item-ref)  ref="${2:?}"; shift 2 ;;
+        --upstream)  upstream="${2:?}"; shift 2 ;;
+        --alias)     alias="${2:?}"; shift 2 ;;
+        --auth)      auth="${2:?}"; shift 2 ;;
+        --content-type) ct="${2:?}"; shift 2 ;;
+        *) reason="$1"; shift ;;
+      esac
+    done
+    [[ -n "$ref" ]] || { echo "adhoc: 须 --item-ref（先 vproxy search 检索候选，对话中与所有者确认后再请求）" >&2; exit 2; }
+    if [[ -n "$ct" ]]; then
+      [[ "$ct" == form || "$ct" == json ]] || { echo "adhoc: --content-type 仅支持 form|json" >&2; exit 2; }
+      [[ "$auth" == session_login ]] || { echo "adhoc: --content-type 须配合 --auth session_login" >&2; exit 2; }
+    fi
+    _curl -X POST -H 'Content-Type: application/json' \
+      -d "$(python3 -c 'import json,sys; a={"type":sys.argv[4],"content_type":sys.argv[6]} if sys.argv[6] else sys.argv[4]; print(json.dumps({"item_ref":sys.argv[1],"upstream":sys.argv[2],"alias":sys.argv[3],"auth":a,"reason":sys.argv[5]}))' "$ref" "$upstream" "$alias" "$auth" "$reason" "$ct")" \
+      "$BROKER/api/v1/approval/request"
+    echo
+    ;;
+  search)
+    q="${2:?用法: vproxy search <query> [limit]}"
+    limit="${3:-10}"
+    _curl -X POST -H 'Content-Type: application/json' \
+      -d "$(python3 -c 'import json,sys; print(json.dumps({"q":sys.argv[1],"limit":int(sys.argv[2])}))' "$q" "$limit")" \
+      "$BROKER/api/v1/vault/search"
+    echo
+    ;;
+  call)
+    target="${2:?用法: vproxy call <target> [METHOD] [PATH]}"
+    method="${3:-GET}"
+    path="${4:-/}"
+    [[ "$path" == /* ]] || path="/$path"
+    # body：call ... -- <body-file> 或 stdin
+    # 有 body 时默认补 Content-Type: application/json（curl --data-binary 缺省 form-urlencoded，
+    # Express 类后端解析不出——2026-12-21 实测）；BW_CONTENT_TYPE 可覆盖（置空=回到 curl 缺省）
+    body_args=()
+    ct="${BW_CONTENT_TYPE-application/json}"
+    if [[ "${5:-}" == "--" ]]; then
+      if [[ -n "$ct" ]]; then
+        body_args=(-X "$method" -H "Content-Type: $ct" --data-binary "@${6:--}")
+      else
+        body_args=(-X "$method" --data-binary "@${6:--}")
+      fi
+    else
+      body_args=(-X "$method")
+    fi
+    _curl "${body_args[@]}" "$BROKER/proxy/$target$path"
+    echo
+    ;;
+  help|*)
+    sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+    exit 1
+    ;;
+esac

@@ -1,0 +1,10 @@
+id = "vault-approval"
+name = "Vault Approval Card"
+version = "0.1.0"
+contract = "1.22"
+entry = "init.ts"
+description = "把 siyao 取密批准请求渲染成交互卡片：一键在系统浏览器打开批准页完成 WebAuthn/生物识别批准"
+
+# 零特权声明：只用 AddCodeBlock 渲染 + System.OpenExternal/CopyText（均无 capability 门槛）。
+# 刻意不做卡内网络轮询/进程派生——最小权限面；批准本体永远在系统浏览器（WebAuthn 硬要求）。
+capabilities = []
