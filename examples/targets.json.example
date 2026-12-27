@@ -1,0 +1,23 @@
+{
+  "demo": {
+    "upstream": "https://postman-echo.com",
+    "auth": {"type": "basic"},
+    "bw_item": "smoke-item",
+    "display_name": "演示目标（Postman Echo）",
+    "trust_ttl": 300
+  },
+  "my-service": {
+    "upstream": "https://my-service.lan:8443",
+    "auth": {"type": "basic"},
+    "bw_item": "<Bitwarden 条目名称或 UUID>",
+    "display_name": "我的服务（批准页展示此名）",
+    "trust_ttl": 300
+  },
+  "session-login-demo": {
+    "upstream": "https://admin.example.com",
+    "auth": {"type": "session_login", "login_path": "/api/admin/login", "note": "session_login 需按 proxy.py 契约配置；密码经 RSA-OAEP 加密后由 broker 代登录，会话留 broker"},
+    "bw_item": "<BW 条目>",
+    "display_name": "示例管理后台",
+    "trust_ttl": 300
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "<客户端证书 SHA-256 指纹（64 hex，issue-agent 输出）>": {
+    "name": "agent-name",
+    "allowed_targets": ["demo"],
+    "rate_per_min": 30
+  }
+}
