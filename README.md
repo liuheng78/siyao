@@ -8,6 +8,8 @@
 - Vault backend today: **Bitwarden** (bw CLI + GPG pass store); other managers on the roadmap
 - No TOTP/2FA code retrieval (explicitly out of scope for now)
 
+<p align="center"><img src="docs/demo.gif" alt="siyao demo — agent request → passkey approval → proxied call" width="760"></p>
+
 ---
 
 <a id="english"></a>
