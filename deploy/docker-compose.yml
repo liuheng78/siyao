@@ -1,0 +1,24 @@
+# siyao 部署示例——单容器 + 持久卷。卷保留即一切延续（BW 账号/主密码、WebAuthn 凭证、CA、审计、注册表）。
+# 启动：sudo docker compose -f docker-compose.yml up -d
+# 持久卷宿主路径按你的环境映射（默认 ./siyao-data 相对本文件；建议 700 权限、纳入备份策略）
+services:
+  broker:
+    image: siyao:0.1.0
+    container_name: siyao
+    restart: unless-stopped
+    ports:
+      - "9443:9443"      # 浏览器：批准页 / WebAuthn 注册 / 健康检查 / CA 下载
+      - "19443:19443"    # agent mTLS API
+    volumes:
+      - ./siyao-data:/data
+    # 教训：若 BW 账号开了 2FA，勿把 bw CLI 缓存目录（/data/bw-home/.config）挂 tmpfs——
+    # 容器每次重启都需完整 bw login，headless 环境会挂在 2FA 交互提示上永久等待。
+    # 正确缓解：把该缓存目录排除出备份范围（备份任务侧配置）。
+    environment:
+      BROKER_DATA: /data
+      BW_ADAPTER: cli            # 真实 Bitwarden；登录走 personal API key（管理页录入）
+      PUBLIC_HOST: siyao.example.com
+      RP_ID: siyao.example.com    # 必须与页面 origin 同域；非公共后缀列表（PSL）的域会被浏览器拒绝
+      BROWSER_PORT: "9443"
+      AGENT_PORT: "19443"
+      APPROVAL_TTL: "300"    # 待批挑战有效期（秒）
